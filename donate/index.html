@@ -73,7 +73,7 @@
       <ul><li>Stimme männlich oder weiblich</li><li>20–250 Zeichen, vorher Text prüfen</li><li>Kein Spam: Links & Beleidigungen fliegen raus</li></ul>
     </button>
     <button class="opt" type="button" data-opt="karten" aria-pressed="false" style="--c:#d946ef">
-      <div class="ico" aria-hidden="true">☠️</div><b>Karten ziehen</b><span class="min">ab 4 €</span>
+      <div class="ico" aria-hidden="true">☠️</div><b>Karten ziehen</b><span class="min">ab 3 €</span>
       <p>Mach Rex das Spiel schwer.</p>
       <ul><li>3–5 verdeckte Karten erscheinen</li><li>Rex zieht eine, jede Karte ist ein Debuff</li><li>Nebel, Unschärfe, Stun, Slow … 30–60 s lang</li></ul>
     </button>
@@ -123,7 +123,7 @@
   const OPT = {
     standard: { min: 1, prefix: () => "", label: "Nachricht (optional)", need: false },
     tts:      { min: 2, prefix: () => `[TTS:${voice.value}] `, label: "Text zum Vorlesen", need: true },
-    karten:   { min: 4, prefix: () => "[KARTEN] ", label: "Nachricht (optional)", need: false },
+    karten:   { min: 3, prefix: () => "[KARTEN] ", label: "Nachricht (optional)", need: false },
   };
   const $ = id => document.getElementById(id);
   const voice = $("voice"), text = $("text");
