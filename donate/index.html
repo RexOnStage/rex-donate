@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<!-- Spenden-Auswahl fuer rex_on_stage. Link im Twitch-Panel zeigt hierher.
+     Ablauf: Art waehlen -> Text -> Nachricht wird kopiert -> StreamElements-Spendenseite (PayPal) oeffnet sich -> einfuegen.
+     Das Overlay (overlay/alerts.html) erkennt "[TTS:stimme] " bzw. "[KARTEN] " am Anfang der Nachricht.
+     Mindestbetraege muessen zu OPTION_MIN in alerts.html passen. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spenden · rex_on_stage</title>
+<style>
+  :root { --c: #a970ff; --bg: #0e0b16; --card: #1a1426; --line: #2e2440; --txt: #efeaf7; --dim: #a99cbf; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #2a1748, var(--bg) 60%); color: var(--txt);
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif; display: flex; justify-content: center; padding: 32px 16px; }
+  main { width: 100%; max-width: 760px; }
+  h1 { margin: 0 0 4px; font-size: 32px; letter-spacing: .5px; }
+  h1 span { color: var(--c); text-shadow: 0 0 18px var(--c); }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 2px; color: var(--dim); margin: 28px 0 10px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .opt { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 16px;
+    color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .opt:hover { transform: translateY(-2px); border-color: #4a3a66; }
+  .opt[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 24px color-mix(in srgb, var(--c) 25%, transparent); }
+  .opt ul { margin: 8px 0 0; padding-left: 18px; color: var(--dim); font-size: 13px; }
+  .opt li::marker { color: var(--c); }
+  .opt .ico { font-size: 28px; }
+  .opt b { display: block; font-size: 19px; margin: 4px 0 2px; }
+  .opt .min { display: inline-block; margin-bottom: 8px; padding: 1px 10px; border-radius: 99px; background: var(--c); color: #12091f; font-weight: 700; font-size: 14px; }
+  .opt p { margin: 0; color: var(--dim); font-size: 14px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  select, textarea { width: 100%; background: var(--card); color: var(--txt); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; }
+  select:focus, textarea:focus, .opt:focus-visible, .go:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+  textarea { min-height: 96px; resize: vertical; }
+  .count { text-align: right; color: var(--dim); font-size: 13px; }
+  .hint { color: var(--dim); font-size: 14px; margin: 6px 0 0; }
+  .go { margin-top: 22px; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--c); color: #12091f;
+    font: 800 18px "Segoe UI", sans-serif; cursor: pointer; }
+  .go:disabled { opacity: .4; cursor: not-allowed; }
+  .check { margin-top: 14px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .check q { display: block; margin-top: 4px; color: var(--txt); }
+  .check .warn { margin: 8px 0 0; color: #ff8a80; }
+  .steps { margin-top: 20px; background: var(--card); border: 2px solid var(--c); border-radius: 14px; padding: 16px 20px; }
+  .steps ol { margin: 8px 0 0; padding-left: 20px; }
+  .steps code { background: #00000060; padding: 2px 6px; border-radius: 6px; word-break: break-word; }
+  .steps a { color: var(--c); }
+  .probe { margin-top: 8px; background: var(--card); color: var(--txt); border: 2px solid var(--c); border-radius: 99px; padding: 6px 16px; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; }
+  [hidden] { display: none !important; }
+  footer { margin-top: 28px; color: var(--dim); font-size: 13px; }
+  #soon { border: 2px solid var(--c); border-radius: 18px; background: var(--card); color: var(--txt); padding: 28px 32px; max-width: 380px; text-align: center; }
+  #soon::backdrop { background: #0e0b16cc; backdrop-filter: blur(4px); }
+  #soon b { display: block; font-size: 28px; color: var(--c); text-shadow: 0 0 16px var(--c); margin: 6px 0; }
+  #soon p { color: var(--dim); margin: 0 0 18px; }
+  #soon button { padding: 10px 28px; border: 0; border-radius: 10px; background: var(--c); color: #12091f; font: 700 16px "Segoe UI", sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Support für <span>rex_on_stage</span></h1>
+  <p class="lead">Such dir aus, was deine Spende im Stream auslöst. Bezahlt wird sicher über StreamElements mit PayPal.</p>
+
+  <h2>1 · Art der Spende</h2>
+  <div class="opts" role="group" aria-label="Art der Spende">
+    <button class="opt" type="button" data-opt="standard" aria-pressed="false">
+      <div class="ico" aria-hidden="true">💜</div><b>Standard</b><span class="min">ab 1 €</span>
+      <p>Alert mit deinem Namen und deiner Nachricht.</p>
+    </button>
+    <!-- Texte, Icons und Farben wie die Promo-Karten in overlay/promos.js -->
+    <button class="opt" type="button" data-opt="tts" aria-pressed="false" style="--c:#38bdf8">
+      <div class="ico" aria-hidden="true">🔊</div><b>TTS durch Suno</b><span class="min">ab 2 €</span>
+      <p>Deine Nachricht wird im Stream vorgelesen.</p>
+      <ul><li>Stimme männlich oder weiblich</li><li>20–250 Zeichen, vorher Text prüfen</li><li>Kein Spam: Links & Beleidigungen fliegen raus</li></ul>
+    </button>
+    <button class="opt" type="button" data-opt="karten" aria-pressed="false" style="--c:#d946ef">
+      <div class="ico" aria-hidden="true">☠️</div><b>Karten ziehen</b><span class="min">ab 4 €</span>
+      <p>Mach Rex das Spiel schwer.</p>
+      <ul><li>3–5 verdeckte Karten erscheinen</li><li>Rex zieht eine, jede Karte ist ein Debuff</li><li>Nebel, Unschärfe, Stun, Slow … 30–60 s lang</li></ul>
+    </button>
+  </div>
+
+  <section id="form" hidden>
+    <h2>2 · Deine Nachricht</h2>
+    <div id="voiceBox" hidden>
+      <label for="voice">Stimme</label>
+      <select id="voice">
+        <option value="maennlich">Männlich</option>
+        <option value="weiblich">Weiblich</option>
+      </select>
+      <button class="probe" id="probe" type="button" aria-pressed="false" hidden>▶ Hörprobe</button>
+    </div>
+    <label for="text" id="textLabel">Nachricht (optional)</label>
+    <textarea id="text" maxlength="250" placeholder="Schreib was Nettes …"></textarea>
+    <div class="count"><span id="minChars">mind. 20 · </span><span id="count">0</span>/250</div>
+    <p class="hint" id="minHint"></p>
+    <div class="check" id="check" hidden aria-live="polite"></div>
+    <button class="go" id="go" type="button">Weiter zu PayPal</button>
+  </section>
+
+  <section class="steps" id="steps" hidden aria-live="polite">
+    <b>Fast geschafft!</b>
+    <ol>
+      <li>Die StreamElements-Seite hat sich in einem neuen Tab geöffnet. Falls nicht: <a id="seLink" target="_blank" rel="noopener">hier klicken</a>.</li>
+      <li>Klick ins Nachrichtenfeld und füge mit <b>Strg+V</b> ein (Handy: lange drücken → Einfügen). <span id="copied"></span><br>
+        Dein Text: <code id="final"></code></li>
+      <li>Betrag: <b id="minFinal"></b>. Darunter läuft es als normale Spende.</li>
+      <li>Den Text am Anfang in eckigen Klammern bitte nicht ändern, daran erkennt der Stream deine Auswahl.</li>
+    </ol>
+  </section>
+
+  <footer>Spenden sind freiwillig. Bitte keine beleidigenden Texte, der Stream läuft live.</footer>
+</main>
+<dialog id="soon" aria-labelledby="soonT">
+  <div style="font-size:40px" aria-hidden="true">🚧</div>
+  <b id="soonT">Coming soon</b>
+  <p>Spenden sind noch nicht freigeschaltet. Schau bald wieder vorbei!</p>
+  <form method="dialog"><button>Okay</button></form>
+</dialog>
+<script src="../overlay/clean.js"></script>
+<script>
+  const SE_TIP = "https://streamelements.com/rex_on_stage/tip";
+  // Muss zu OPTION_MIN in overlay/alerts.html passen
+  const OPT = {
+    standard: { min: 1, prefix: () => "", label: "Nachricht (optional)", need: false },
+    tts:      { min: 2, prefix: () => `[TTS:${voice.value}] `, label: "Text zum Vorlesen", need: true },
+    karten:   { min: 4, prefix: () => "[KARTEN] ", label: "Nachricht (optional)", need: false },
+  };
+  const $ = id => document.getElementById(id);
+  const voice = $("voice"), text = $("text");
+  let sel = null;
+  const euro = n => n ? `mindestens ${n} €` : "frei wählbar";
+
+  // Vor dem Start: Klick zeigt nur "Coming soon". Zum Freischalten auf false setzen. ?test=1 umgeht es.
+  const COMING_SOON = true;
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    if (COMING_SOON && !new URLSearchParams(location.search).has("test")) return $("soon").showModal();
+    sel = b.dataset.opt;
+    document.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("form").hidden = false; $("steps").hidden = true;
+    for (const s of ["form", "steps"]) $(s).style.setProperty("--c", b.style.getPropertyValue("--c") || "");   // Formular in der Farbe der Auswahl
+    $("voiceBox").hidden = sel !== "tts";
+    $("textLabel").textContent = OPT[sel].label;
+    $("minHint").textContent = `Betrag: ${euro(OPT[sel].min)}.`;
+    update(); text.focus();
+  });
+  // TTS: erst "Text pruefen" zeigt, was nach dem Putzen (overlay/clean.js, wie im tts-server.mjs) vorgelesen wird
+  const MIN_CHARS = 20;   // = MIN_CHARS in tts-server.mjs
+  const spoken = s => globalThis.TextClean ? TextClean.speech(s) : s;   // clean.js nicht gehostet: Server putzt trotzdem
+  let checked = false;
+  const label = () => sel === "tts" && !checked ? "Text prüfen" : "Weiter zu PayPal";
+  function update() {
+    checked = false; $("check").hidden = true;
+    $("count").textContent = text.value.length;
+    $("minChars").hidden = sel !== "tts";
+    $("go").textContent = label();
+    $("go").disabled = OPT[sel].need && !text.value.trim();
+  }
+  text.oninput = update;
+
+  // Hoerprobe je Stimme: sounds/<stimme>-probe.wav. Button ist hidden, bis eine Probe der echten Live-Stimme da ist.
+  let probe = null;
+  $("probe").onclick = () => {
+    const btn = $("probe");
+    if (probe && !probe.paused) { probe.pause(); probe.currentTime = 0; return; }
+    probe = new Audio(`sounds/${voice.value}-probe.wav`);
+    probe.onplay = () => { btn.textContent = "■ Stopp"; btn.setAttribute("aria-pressed", "true"); };
+    probe.onpause = probe.onended = () => { btn.textContent = "▶ Hörprobe"; btn.setAttribute("aria-pressed", "false"); };
+    probe.play().catch(() => btn.textContent = "Hörprobe nicht verfügbar");
+  };
+
+  // Testmodus (?test=1): keine Zahlung, die Spende geht direkt an das Overlay auf diesem PC (tts-server.mjs /test)
+  const TEST = new URLSearchParams(location.search).has("test");
+  if (TEST) document.title += " (TEST)";
+  $("go").onclick = async () => {
+    if (sel === "tts" && !checked) {
+      const s = spoken(text.value.slice(0, 250)), box = $("check");
+      box.replaceChildren("So wird vorgelesen:", Object.assign(document.createElement("q"), { textContent: s || "(nichts)" }));
+      if (s.length < MIN_CHARS) box.append(Object.assign(document.createElement("p"), { className: "warn",
+        textContent: `Zu kurz: ${s.length} von mindestens ${MIN_CHARS} Zeichen. Emojis, Links und Text in Klammern werden nicht vorgelesen, bitte mehr schreiben.` }));
+      else { checked = true; $("go").textContent = label(); }
+      box.hidden = false;
+      return;
+    }
+    const msg = (OPT[sel].prefix() + text.value.replace(/\s+/g, " ").trim()).trim();
+    if (TEST) {
+      if ($("go").dataset.busy) return;   // Doppelklick = zweite Testspende = nochmal 10 Credits
+      $("go").dataset.busy = 1;
+      const q = new URLSearchParams({ name: "Testspender", amount: Math.max(OPT[sel].min, 1), message: msg });
+      const ok = await fetch("http://127.0.0.1:7778/test?" + q).then(r => r.ok, () => false);
+      $("go").textContent = ok ? "Test gesendet ✔" : "TTS-Server nicht erreichbar";
+      setTimeout(() => { $("go").textContent = label(); delete $("go").dataset.busy; }, 3000);
+      return;
+    }
+    $("final").textContent = msg || "(leer)";
+    $("minFinal").textContent = euro(OPT[sel].min);
+    $("seLink").href = SE_TIP;
+    let ok = false;
+    if (msg) try { await navigator.clipboard.writeText(msg); ok = true; } catch { }
+    $("copied").textContent = !msg ? "" : ok ? "✔ Text ist kopiert." : "Kopieren ging nicht automatisch, bitte den Text unten markieren und kopieren.";
+    $("steps").hidden = false;
+    window.open(SE_TIP, "_blank", "noopener");
+    $("steps").scrollIntoView({ behavior: "smooth" });
+  };
+</script>
+</body>
+</html>
