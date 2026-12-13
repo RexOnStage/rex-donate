@@ -153,7 +153,7 @@
   const euro = n => n ? `mindestens ${n} €` : "frei wählbar";
 
   // Vor dem Start: Klick zeigt nur "Coming soon". Zum Freischalten auf false setzen. ?test=1 umgeht es.
-  const COMING_SOON = true;
+  const COMING_SOON = false;
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
     if (COMING_SOON && !["test", "live"].some(k => new URLSearchParams(location.search).has(k))) return $("soon").showModal();   // ?live=1: echte Zahlung trotz Coming soon
     sel = b.dataset.opt;
