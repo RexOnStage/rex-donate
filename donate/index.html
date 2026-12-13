@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Spenden-Auswahl fuer rex_on_stage. Link im Twitch-Panel zeigt hierher.
-     Ablauf: Art waehlen -> Text -> Nachricht wird kopiert -> StreamElements-Spendenseite (PayPal) oeffnet sich -> einfuegen.
+     Ablauf: Art waehlen -> Text -> Nachricht wird kopiert -> StreamElements-Spendenseite (Stripe: Karte, Apple Pay, Google Pay) oeffnet sich -> einfuegen.
      Das Overlay (overlay/alerts.html) erkennt "[TTS:stimme] " bzw. "[KARTEN] " am Anfang der Nachricht.
      Mindestbetraege muessen zu OPTION_MIN in alerts.html passen. -->
 <html lang="de">
@@ -58,7 +58,7 @@
 <body>
 <main>
   <h1>Support für <span>rex_on_stage</span></h1>
-  <p class="lead">Such dir aus, was deine Spende im Stream auslöst. Bezahlt wird sicher über StreamElements mit PayPal.</p>
+  <p class="lead">Such dir aus, was deine Spende im Stream auslöst. Bezahlt wird sicher über StreamElements: Kreditkarte, Apple Pay oder Google Pay.</p>
 
   <h2>1 · Art der Spende</h2>
   <div class="opts" role="group" aria-label="Art der Spende">
@@ -70,7 +70,7 @@
     <button class="opt" type="button" data-opt="tts" aria-pressed="false" style="--c:#38bdf8">
       <div class="ico" aria-hidden="true">🔊</div><b>TTS durch Suno</b><span class="min">ab 2 €</span>
       <p>Deine Nachricht wird im Stream vorgelesen.</p>
-      <ul><li>Stimme männlich oder weiblich</li><li>20–250 Zeichen, vorher Text prüfen</li><li>Kein Spam: Links & Beleidigungen fliegen raus</li></ul>
+      <ul><li>Stimme männlich oder weiblich</li><li>20–230 Zeichen, vorher Text prüfen</li><li>Kein Spam: Links & Beleidigungen fliegen raus</li></ul>
     </button>
     <button class="opt" type="button" data-opt="karten" aria-pressed="false" style="--c:#d946ef">
       <div class="ico" aria-hidden="true">☠️</div><b>Karten ziehen</b><span class="min">ab 3 €</span>
@@ -90,11 +90,11 @@
       <button class="probe" id="probe" type="button" aria-pressed="false" hidden>▶ Hörprobe</button>
     </div>
     <label for="text" id="textLabel">Nachricht (optional)</label>
-    <textarea id="text" maxlength="250" placeholder="Schreib was Nettes …"></textarea>
-    <div class="count"><span id="minChars">mind. 20 · </span><span id="count">0</span>/250</div>
+    <textarea id="text" maxlength="230" placeholder="Schreib was Nettes …"></textarea>
+    <div class="count"><span id="minChars">mind. 20 · </span><span id="count">0</span>/230</div>
     <p class="hint" id="minHint"></p>
     <div class="check" id="check" hidden aria-live="polite"></div>
-    <button class="go" id="go" type="button">Weiter zu PayPal</button>
+    <button class="go" id="go" type="button">Weiter zur Zahlung</button>
   </section>
 
   <section class="steps" id="steps" hidden aria-live="polite">
@@ -148,7 +148,7 @@
   const MIN_CHARS = 20;   // = MIN_CHARS in tts-server.mjs
   const spoken = s => globalThis.TextClean ? TextClean.speech(s) : s;   // clean.js nicht gehostet: Server putzt trotzdem
   let checked = false;
-  const label = () => sel === "tts" && !checked ? "Text prüfen" : "Weiter zu PayPal";
+  const label = () => sel === "tts" && !checked ? "Text prüfen" : "Weiter zur Zahlung";
   function update() {
     checked = false; $("check").hidden = true;
     $("count").textContent = text.value.length;
@@ -174,7 +174,7 @@
   if (TEST) document.title += " (TEST)";
   $("go").onclick = async () => {
     if (sel === "tts" && !checked) {
-      const s = spoken(text.value.slice(0, 250)), box = $("check");
+      const s = spoken(text.value.slice(0, 230)), box = $("check");
       box.replaceChildren("So wird vorgelesen:", Object.assign(document.createElement("q"), { textContent: s || "(nichts)" }));
       if (s.length < MIN_CHARS) box.append(Object.assign(document.createElement("p"), { className: "warn",
         textContent: `Zu kurz: ${s.length} von mindestens ${MIN_CHARS} Zeichen. Emojis, Links und Text in Klammern werden nicht vorgelesen, bitte mehr schreiben.` }));
