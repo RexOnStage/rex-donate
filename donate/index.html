@@ -49,9 +49,6 @@
   #payEl { margin-top: 14px; min-height: 120px; }
   .warn { color: #ff8a80; }
   [inert] { opacity: .55; }
-  .opt.off { opacity: .45; }
-  .opt .offnote { display: none; margin-top: 8px; color: #ff8a80; font-size: 13px; font-weight: 600; }
-  .opt.off .offnote { display: block; }
   .back { margin-top: 10px; background: none; border: 0; color: var(--dim); text-decoration: underline; cursor: pointer; font: inherit; }
   [hidden] { display: none !important; }
   footer { margin-top: 28px; color: var(--dim); font-size: 13px; }
@@ -83,7 +80,6 @@
       <div class="ico" aria-hidden="true">☠️</div><b>Karten ziehen</b><span class="min">ab 3 €</span>
       <p>Mach Rex das Spiel schwer.</p>
       <ul><li>3–5 verdeckte Karten erscheinen</li><li>Rex zieht eine, jede Karte ist ein Debuff</li><li>Nebel, Unschärfe, Stun, Slow … 30–60 s lang</li></ul>
-      <span class="offnote">Stream offline: nur während des Streams</span>
     </button>
   </div>
 
@@ -137,9 +133,9 @@
   <footer>Spenden sind freiwillig und <b>nicht erstattbar</b>, es gibt keine Gegenleistung. Bitte keine beleidigenden Texte, der Stream läuft live.</footer>
 </main>
 <dialog id="soon" aria-labelledby="soonT">
-  <div style="font-size:40px" aria-hidden="true" id="soonI">🚧</div>
+  <div style="font-size:40px" aria-hidden="true">🚧</div>
   <b id="soonT">Coming soon</b>
-  <p id="soonP">Spenden sind noch nicht freigeschaltet. Schau bald wieder vorbei!</p>
+  <p>Spenden sind noch nicht freigeschaltet. Schau bald wieder vorbei!</p>
   <form method="dialog"><button>Okay</button></form>
 </dialog>
 <script src="../overlay/clean.js"></script>
@@ -159,8 +155,7 @@
   // Vor dem Start: Klick zeigt nur "Coming soon". Zum Freischalten auf false setzen. ?test=1 umgeht es.
   const COMING_SOON = true;
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
-    if (COMING_SOON && !["test", "live"].some(k => new URLSearchParams(location.search).has(k))) return info("🚧", "Coming soon", "Spenden sind noch nicht freigeschaltet. Schau bald wieder vorbei!");   // ?live=1: echte Zahlung trotz Coming soon
-    if (b.dataset.opt === "karten" && !live && !TEST) return info("☠️", "Nur live", "Karten ziehen geht nur, während Rex streamt und spielt. Schau beim nächsten Stream vorbei!");
+    if (COMING_SOON && !["test", "live"].some(k => new URLSearchParams(location.search).has(k))) return $("soon").showModal();   // ?live=1: echte Zahlung trotz Coming soon
     sel = b.dataset.opt;
     document.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", x === b));
     $("form").hidden = false; $("steps").hidden = true;
@@ -172,12 +167,6 @@
     if (!(+$("amount").value >= OPT[sel].min)) $("amount").value = OPT[sel].min;
     update(); text.focus();
   });
-  // Karten nur, wenn der Kanal live ist (Debuff ohne Spiel ergibt keinen Sinn). Status unbekannt = offline.
-  let live = false;
-  const isLive = () => fetch("https://decapi.me/twitch/uptime/rex_on_stage").then(r => r.ok ? r.text() : "", () => "").then(t => !!t && !/offline/i.test(t));
-  isLive().then(l => { live = l; document.querySelector('[data-opt="karten"]').classList.toggle("off", !l); });
-  function info(icon, title, text) { $("soonI").textContent = icon; $("soonT").textContent = title; $("soonP").textContent = text; $("soon").showModal(); }
-
   // TTS: erst "Text pruefen" zeigt, was nach dem Putzen (overlay/clean.js, wie im tts-server.mjs) vorgelesen wird
   const MIN_CHARS = 20;   // = MIN_CHARS in tts-server.mjs
   const spoken = s => globalThis.TextClean ? TextClean.speech(s) : s;   // clean.js nicht gehostet: Server putzt trotzdem
@@ -231,10 +220,6 @@
     const name = $("name").value.trim(), amount = Math.round(+$("amount").value * 100) / 100;
     $("formErr").textContent = !name ? "Bitte gib einen Namen an." : !(amount >= OPT[sel].min) ? `Betrag: ${euro(OPT[sel].min)}.` : "";
     if ($("formErr").textContent || $("go").dataset.busy) return;
-    if (sel === "karten" && !TEST && !(live = await isLive())) {   // Seite stand evtl. offen, waehrend der Stream endete
-      document.querySelector('[data-opt="karten"]').classList.add("off");
-      $("formErr").textContent = "Der Stream ist gerade offline, Karten gehen nur live."; return;
-    }
     $("go").dataset.busy = 1; $("go").textContent = "Einen Moment …";
     try { await startPayment({ amount, msg, name }); }
     catch (e) { console.warn("Direktzahlung ging nicht:", e); fallback(msg); }
